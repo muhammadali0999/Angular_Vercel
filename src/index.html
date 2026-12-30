@@ -1,13 +1,1300 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8">
-  <title>AngularApp</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EduPulse — Learning portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-  <app-root></app-root>
+
+  <div class="auth" id="gate">
+    <aside class="auth-side">
+      <div class="brand"><span class="logo">E</span>EduPulse</div>
+      <div>
+        <h2>Courses that remember where you stopped.</h2>
+        <p>Work through lessons at your own pace, take a short quiz at the end of each course, and pick up exactly where
+          you left off.</p>
+      </div>
+      <p class="fine">Web development, data analysis and design, taught by working practitioners.</p>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-box" id="gateBox"></div>
+    </main>
+  </div>
+
+  <div class="shell" id="shell" hidden>
+    <nav class="rail" id="nav" aria-label="Main">
+      <div class="brand"><span class="logo">E</span>EduPulse</div>
+      <button data-v="all" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg><span>Courses</span></button>
+      <button data-v="mine"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z" />
+          <path d="M4 21.5v-16" />
+        </svg><span>My learning</span></button>
+      <button data-v="board"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 21V11M12 21V4M19 21v-7" />
+        </svg><span>Leaderboard</span></button>
+    </nav>
+    <div class="col">
+      <header class="top">
+        <div>
+          <h1 id="title">Courses</h1>
+          <p class="mu" id="sub"></p>
+        </div>
+        <div class="menu-wrap">
+          <button class="user" id="userBtn" aria-haspopup="true" aria-expanded="false"><span class="av"
+              id="av"></span><span class="uname" id="uname"></span><svg class="ic" viewBox="0 0 24 24"
+              aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg></button>
+          <div class="menu" id="menu" hidden>
+            <p class="mu" id="urole"></p>
+            <button id="themeBtn">Switch theme</button>
+            <button id="resetBtn">Reset my progress</button>
+            <button id="logoutBtn">Log out</button>
+          </div>
+        </div>
+      </header>
+      <main id="app">
+        <section id="catalog">
+          <div class="resume" id="resume"></div>
+          <div class="statbar" id="stats"></div>
+          <div class="tools">
+            <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+            <input type="search" id="q" placeholder="Search courses or instructors" aria-label="Search courses">
+          </div>
+          <div class="grid" id="grid"></div>
+        </section>
+        <section id="board" hidden>
+          <div class="panel tablewrap" id="boardList"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="lessonM">
+    <div class="dlg">
+      <p class="mu" id="lCourse"></p>
+      <h2 id="lTitle"></h2>
+      <div class="note" id="lNotes"></div>
+      <div class="foot"><button class="btn" data-close>Close</button><button class="btn pri" id="lDone">Mark as
+          complete</button></div>
+    </div>
+  </dialog>
+  <dialog id="quizM">
+    <div class="dlg">
+      <h2 id="qTitle"></h2>
+      <div id="qBody"></div>
+      <p class="res" id="qRes" role="status"></p>
+      <div class="foot"><button class="btn" data-close>Close</button><button class="btn pri" id="qSubmit">Check
+          answer</button></div>
+    </div>
+  </dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <script src="script.js"></script>
 </body>
+
 </html>
+
+
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --sf: #fff;
+    --sf2: #eef1f4;
+    --tx: #17212b;
+    --mu: #586675;
+    --ln: #dde2e8;
+    --pr: #1d4e6b;
+    --on: #fff;
+    --ok: #2e7d5b;
+    --dg: #b3261e;
+    --fc: #2b7fb8;
+    --serif: "Newsreader", Georgia, serif;
+    --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light
+  }
+
+  @media(prefers-color-scheme:dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b;
+      --sf: #161e26;
+      --sf2: #1c2630;
+      --tx: #e8edf2;
+      --mu: #9aa8b6;
+      --ln: #27323d;
+      --pr: #6cb2d8;
+      --on: #0b1a24;
+      --ok: #5fc08f;
+      --dg: #f2867e;
+      --fc: #7cc0e8;
+      color-scheme: dark
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #0f151b;
+    --sf: #161e26;
+    --sf2: #1c2630;
+    --tx: #e8edf2;
+    --mu: #9aa8b6;
+    --ln: #27323d;
+    --pr: #6cb2d8;
+    --on: #0b1a24;
+    --ok: #5fc08f;
+    --dg: #f2867e;
+    --fc: #7cc0e8;
+    color-scheme: dark
+  }
+
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 0px)
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--tx);
+    line-height: 1.5;
+    font-size: 15px;
+    min-height: 100vh
+  }
+
+  [hidden] {
+    display: none !important
+  }
+
+  button,
+  input {
+    font: inherit;
+    color: inherit
+  }
+
+  button {
+    cursor: pointer
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--fc);
+    outline-offset: 2px;
+    border-radius: 6px
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--serif);
+    font-weight: 600;
+    letter-spacing: -.01em;
+    line-height: 1.2
+  }
+
+  .mu {
+    color: var(--mu);
+    font-size: .88rem
+  }
+
+  .ic {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.25rem
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--pr);
+    color: var(--on);
+    display: grid;
+    place-items: center;
+    font-family: var(--serif);
+    font-size: 1.1rem
+  }
+
+  .btn {
+    border: 1px solid var(--ln);
+    background: var(--sf);
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-weight: 600;
+    font-size: .9rem
+  }
+
+  .btn:hover {
+    background: var(--sf2)
+  }
+
+  .btn.pri {
+    background: var(--pr);
+    color: var(--on);
+    border-color: var(--pr)
+  }
+
+  .btn.pri:hover {
+    filter: brightness(1.1)
+  }
+
+  .btn:disabled {
+    opacity: .55;
+    cursor: not-allowed
+  }
+
+  input[type=text],
+  input[type=password],
+  input[type=search] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--ln);
+    border-radius: 8px;
+    background: var(--sf);
+    outline: none
+  }
+
+  input:focus {
+    border-color: var(--fc);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc) 25%, transparent)
+  }
+
+  /* auth */
+  .auth {
+    display: grid;
+    grid-template-columns: minmax(320px, 5fr) 6fr;
+    min-height: 100vh
+  }
+
+  .auth-side {
+    background: var(--pr);
+    color: var(--on);
+    padding: 40px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px
+  }
+
+  .auth-side .logo {
+    background: var(--on);
+    color: var(--pr)
+  }
+
+  .auth-side h2 {
+    font-size: 2.4rem;
+    max-width: 18ch;
+    margin-bottom: 16px
+  }
+
+  .auth-side p {
+    max-width: 42ch;
+    opacity: .88
+  }
+
+  .auth-side .fine {
+    font-size: .85rem;
+    opacity: .7
+  }
+
+  .auth-main {
+    display: grid;
+    place-items: center;
+    padding: 32px 20px
+  }
+
+  .auth-box {
+    width: 100%;
+    max-width: 380px
+  }
+
+  .auth-box h1 {
+    font-size: 1.9rem;
+    margin-bottom: 6px
+  }
+
+  .auth-box>p {
+    margin-bottom: 22px
+  }
+
+  .fld {
+    margin-bottom: 16px
+  }
+
+  .fld label {
+    display: block;
+    font-weight: 600;
+    font-size: .86rem;
+    margin-bottom: 6px
+  }
+
+  .pw {
+    position: relative
+  }
+
+  .pw input {
+    padding-right: 64px
+  }
+
+  .pw button {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    color: var(--pr);
+    font-weight: 600;
+    font-size: .82rem;
+    padding: 6px 8px
+  }
+
+  .ferr {
+    color: var(--dg);
+    font-size: .86rem;
+    min-height: 1.3em;
+    margin-bottom: 10px
+  }
+
+  .auth-box .btn.pri {
+    width: 100%;
+    padding: 11px
+  }
+
+  .swap {
+    margin-top: 18px;
+    text-align: center
+  }
+
+  .swap a {
+    color: var(--pr);
+    font-weight: 600
+  }
+
+  .local {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ln)
+  }
+
+  /* shell */
+  .shell {
+    display: grid;
+    grid-template-columns: 232px 1fr;
+    min-height: 100vh
+  }
+
+  .rail {
+    background: var(--sf);
+    border-right: 1px solid var(--ln);
+    padding: 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: sticky;
+    top: 0;
+    height: 100vh
+  }
+
+  .rail .brand {
+    padding: 0 8px 22px
+  }
+
+  .rail button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: none;
+    background: none;
+    color: var(--mu);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-align: left
+  }
+
+  .rail button:hover {
+    background: var(--sf2);
+    color: var(--tx)
+  }
+
+  .rail button[aria-current=page] {
+    background: var(--sf2);
+    color: var(--pr);
+    box-shadow: inset 3px 0 0 var(--pr)
+  }
+
+  .col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column
+  }
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 28px 40px 8px;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto
+  }
+
+  .top h1 {
+    font-size: 2rem
+  }
+
+  .menu-wrap {
+    position: relative
+  }
+
+  .user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--ln);
+    background: var(--sf);
+    border-radius: 999px;
+    padding: 5px 12px 5px 5px
+  }
+
+  .av {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--pr);
+    color: var(--on);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: .85rem;
+    flex: none
+  }
+
+  .uname {
+    font-weight: 600;
+    font-size: .9rem;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+  }
+
+  .menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 210px;
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-radius: 10px;
+    padding: 6px;
+    z-index: 20;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .14)
+  }
+
+  .menu p {
+    padding: 8px 10px 6px
+  }
+
+  .menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    padding: 9px 10px;
+    border-radius: 6px
+  }
+
+  .menu button:hover {
+    background: var(--sf2)
+  }
+
+  #app {
+    padding: 16px 40px 56px;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto
+  }
+
+  /* catalog */
+  .resume {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-left: 4px solid var(--pr);
+    border-radius: 10px;
+    padding: 22px 26px;
+    margin-bottom: 20px
+  }
+
+  .resume h2 {
+    font-size: 1.4rem;
+    margin-bottom: 4px
+  }
+
+  .resume .btn {
+    margin-top: 14px
+  }
+
+  .ring {
+    width: 76px;
+    height: 76px;
+    flex: none
+  }
+
+  .ring circle {
+    fill: none;
+    stroke-width: 6
+  }
+
+  .rt {
+    stroke: var(--sf2)
+  }
+
+  .rf {
+    stroke: var(--pr);
+    stroke-linecap: round;
+    transition: stroke-dashoffset .5s
+  }
+
+  .ring text {
+    fill: var(--tx);
+    font-weight: 700;
+    font-size: 15px
+  }
+
+  .statbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-radius: 10px;
+    margin-bottom: 26px
+  }
+
+  .statbar div {
+    padding: 16px 22px;
+    border-left: 1px solid var(--ln)
+  }
+
+  .statbar div:first-child {
+    border: none
+  }
+
+  .statbar strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.2
+  }
+
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px
+  }
+
+  .tools input {
+    max-width: 300px
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px
+  }
+
+  .chip {
+    border: 1px solid var(--ln);
+    background: var(--sf);
+    color: var(--mu);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-weight: 600;
+    font-size: .85rem
+  }
+
+  .chip[aria-pressed=true] {
+    background: var(--pr);
+    color: var(--on);
+    border-color: var(--pr)
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px
+  }
+
+  .card {
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column
+  }
+
+  .band {
+    background: var(--c);
+    color: #fff;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    font-size: .82rem;
+    font-weight: 600
+  }
+
+  .cbody {
+    padding: 18px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1
+  }
+
+  .card h3 {
+    font-size: 1.2rem
+  }
+
+  .by {
+    display: flex;
+    gap: 14px;
+    margin-top: 4px
+  }
+
+  .bar {
+    height: 6px;
+    background: var(--sf2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px
+  }
+
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--pr);
+    border-radius: 3px;
+    transition: width .3s
+  }
+
+  .pl {
+    display: flex;
+    justify-content: space-between;
+    font-size: .82rem;
+    color: var(--mu);
+    font-weight: 600
+  }
+
+  details {
+    border-top: 1px solid var(--ln);
+    padding-top: 10px
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    list-style: none
+  }
+
+  summary::-webkit-details-marker {
+    display: none
+  }
+
+  summary>span::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 10px;
+    border: solid var(--mu);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform .2s
+  }
+
+  details[open] summary>span::after {
+    transform: translateY(1px) rotate(-135deg)
+  }
+
+  details ul {
+    list-style: none;
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column
+  }
+
+  details li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--ln);
+    font-size: .9rem
+  }
+
+  details li:last-child {
+    border: none
+  }
+
+  details label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+    flex: 1
+  }
+
+  details input {
+    accent-color: var(--pr);
+    width: 16px;
+    height: 16px
+  }
+
+  details li button {
+    border: none;
+    background: none;
+    color: var(--pr);
+    font-weight: 600;
+    font-size: .84rem;
+    padding: 4px 6px
+  }
+
+  .acts {
+    display: flex;
+    gap: 8px;
+    margin-top: auto
+  }
+
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 48px 20px;
+    background: var(--sf);
+    border: 1px dashed var(--ln);
+    border-radius: 10px
+  }
+
+  .empty h3 {
+    font-size: 1.3rem;
+    margin-bottom: 6px
+  }
+
+  .empty p {
+    margin-bottom: 16px
+  }
+
+  /* leaderboard */
+  .panel {
+    background: var(--sf);
+    border: 1px solid var(--ln);
+    border-radius: 10px
+  }
+
+  .tablewrap {
+    overflow-x: auto
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 520px
+  }
+
+  th,
+  td {
+    padding: 14px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--ln)
+  }
+
+  th {
+    font-size: .82rem;
+    color: var(--mu);
+    font-weight: 600
+  }
+
+  tr:last-child td {
+    border: none
+  }
+
+  td.who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600
+  }
+
+  .you {
+    font-size: .75rem;
+    background: var(--sf2);
+    border-radius: 999px;
+    padding: 2px 9px;
+    color: var(--pr)
+  }
+
+  td .bar {
+    width: 120px;
+    margin: 0
+  }
+
+  /* dialogs */
+  dialog {
+    border: 1px solid var(--ln);
+    border-radius: 14px;
+    background: var(--sf);
+    color: var(--tx);
+    max-width: 520px;
+    width: calc(100% - 32px);
+    margin: auto;
+    padding: 0
+  }
+
+  dialog::backdrop {
+    background: rgba(8, 14, 20, .6)
+  }
+
+  .dlg {
+    padding: 26px
+  }
+
+  .dlg h2 {
+    font-size: 1.4rem;
+    margin: 2px 0 12px
+  }
+
+  .note {
+    background: var(--sf2);
+    border-radius: 8px;
+    padding: 16px;
+    line-height: 1.65;
+    margin-bottom: 18px
+  }
+
+  .qo {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 11px 14px;
+    margin: 8px 0;
+    border: 1px solid var(--ln);
+    border-radius: 8px;
+    background: var(--sf)
+  }
+
+  .qo[aria-pressed=true] {
+    border-color: var(--pr);
+    box-shadow: inset 0 0 0 1px var(--pr)
+  }
+
+  .qo.ok {
+    border-color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 14%, transparent)
+  }
+
+  .qo.no {
+    border-color: var(--dg);
+    background: color-mix(in srgb, var(--dg) 14%, transparent)
+  }
+
+  .res {
+    margin-top: 10px;
+    font-weight: 600;
+    min-height: 1.4em
+  }
+
+  .foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px
+  }
+
+  .toasts {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100
+  }
+
+  .toast {
+    background: var(--tx);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: .88rem
+  }
+
+  @media(max-width:860px) {
+    .auth {
+      grid-template-columns: 1fr
+    }
+
+    .auth-side {
+      display: none
+    }
+
+    .shell {
+      grid-template-columns: 1fr
+    }
+
+    .rail {
+      position: fixed;
+      inset: auto 0 0 0;
+      height: auto;
+      flex-direction: row;
+      justify-content: space-around;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      border-right: none;
+      border-top: 1px solid var(--ln);
+      z-index: 30
+    }
+
+    .rail .brand {
+      display: none
+    }
+
+    .rail button {
+      flex-direction: column;
+      gap: 2px;
+      font-size: .72rem;
+      padding: 6px 14px
+    }
+
+    .rail button[aria-current=page] {
+      box-shadow: none
+    }
+
+    .top {
+      padding: 20px 18px 4px
+    }
+
+    #app {
+      padding: 12px 18px 96px
+    }
+
+    .statbar {
+      grid-template-columns: 1fr 1fr
+    }
+
+    .statbar div:nth-child(3) {
+      border-left: none
+    }
+
+    .statbar div:nth-child(n+3) {
+      border-top: 1px solid var(--ln)
+    }
+
+    .resume {
+      flex-direction: column-reverse;
+      align-items: flex-start
+    }
+
+    .uname {
+      display: none
+    }
+
+    .user {
+      padding-right: 8px
+    }
+  }
+
+  @media(prefers-reduced-motion:reduce) {
+    * {
+      transition: none !important
+    }
+  }
+</style>
+
+
+
+<script>
+
+
+  const COURSES = [
+    {
+      id: "web-101", title: "Modern HTML & CSS Architecture", cat: "Web Dev", level: "Beginner", by: "Maya Lin", dur: "4h 20m", g: "linear-gradient(135deg,#4f46e5,#06b6d4)",
+      lessons: [["Semantic Markup & Accessibility", "Use landmarks like header, nav, main and article with a proper heading hierarchy and clear focus states so screen-reader and keyboard users can navigate easily."], ["CSS Grid & Flexbox Layouts", "Use Flexbox for one-dimensional alignment and CSS Grid when coordinating rows and columns together."], ["Responsive Design & Variables", "Combine CSS custom properties with fluid sizing and media or container queries so interfaces adapt across screens."]],
+      quiz: ["Which CSS layout model is best for two-dimensional rows and columns?", ["CSS Grid", "Float", "Inline Block"], 0]
+    },
+    {
+      id: "js-201", title: "JavaScript DOM & State Patterns", cat: "Web Dev", level: "Intermediate", by: "Devon Brooks", dur: "6h 10m", g: "linear-gradient(135deg,#7c3aed,#ec4899)",
+      lessons: [["Event Delegation & Forms", "Attach one listener to a parent and match targets with .closest() to handle dynamic lists with fewer listeners."], ["Managing State", "Keep a single source of truth for UI state and render from it; persist snapshots as JSON."], ["Async Fetch & Error Handling", "Always check response.ok in async/await flows and handle failures so the UI never hangs on loading."]],
+      quiz: ["Which browser API persists key-value strings across sessions?", ["sessionStorage", "localStorage", "document.cookie"], 1]
+    },
+    {
+      id: "ds-105", title: "Practical Data Analysis Fundamentals", cat: "Data Science", level: "Beginner", by: "Dr. Samira Patel", dur: "5h 45m", g: "linear-gradient(135deg,#059669,#3b82f6)",
+      lessons: [["Cleaning Messy Datasets", "Audit missing values, duplicates, inconsistent casing and mismatched date formats before analysis."], ["Exploratory Statistics", "Compare mean and median with spread and quartiles to spot skewed distributions."], ["Visualizing Distributions", "Match the chart to the question: histograms and box plots for spread, scatter plots for relationships."]],
+      quiz: ["Which measure is less affected by extreme outliers?", ["Mean", "Median", "Range"], 1]
+    },
+    {
+      id: "ux-110", title: "UI/UX Principles for Web Apps", cat: "Design", level: "Beginner", by: "Lucas Meyer", dur: "3h 50m", g: "linear-gradient(135deg,#ea580c,#f59e0b)",
+      lessons: [["Visual Hierarchy & Contrast", "Guide attention with scale, weight, spacing and strong contrast rather than colour alone."], ["Actionable Microcopy", "Write clear labels and specific button text so users always know what happens next."], ["Usability Testing Basics", "Observe real users on realistic tasks without coaching; hesitation reveals friction fast."]],
+      quiz: ["What helps users scan interfaces quickly?", ["Dense walls of text", "Clear hierarchy & spacing", "Tiny low-contrast labels"], 1]
+    }
+  ];
+  /* ---------- Local database (browser localStorage) ---------- */
+  const K = { users: "edupulse_users", prog: "edupulse_progress", sess: "edupulse_session", fails: "edupulse_fails" };
+  const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+  const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d } catch (e) { return d } };
+  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { throw new Error("Browser storage is unavailable or full.") } };
+  const err = (m, status) => Object.assign(new Error(m), { status });
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  async function hashPw(pw, saltHex) {
+    if (!(window.crypto && crypto.subtle)) throw err("Secure hashing needs https:// or localhost.", 500);
+    const salt = saltHex ? Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16))) : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, key, 256);
+    return { salt: hex(salt), hash: hex(bits) };
+  }
+  function startSession(email) { wr(K.sess, { email, exp: Date.now() + SESSION_MS }) }
+  function pub(u) { return { name: u.name, email: u.email, role: u.role } }
+  async function signup({ name, email, password }) {
+    const n = String(name || "").trim(), e = String(email || "").trim().toLowerCase();
+    if (n.length < 2 || n.length > 40) throw err("Name must be 2–40 characters.", 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) throw err("Enter a valid email address.", 400);
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) throw err("Password must be 8–128 characters.", 400);
+    const users = rd(K.users, {});
+    if (users[e]) throw err("An account with this email already exists.", 409);
+    const h = await hashPw(password);
+    users[e] = { name: n, email: e, role: Object.keys(users).length ? "student" : "instructor", salt: h.salt, hash: h.hash, created: Date.now() };
+    wr(K.users, users); startSession(e);
+    return { user: pub(users[e]), state: null };
+  }
+  async function login({ email, password }) {
+    const e = String(email || "").trim().toLowerCase(), f = rd(K.fails, {});
+    if (f[e] && f[e].n >= 5 && f[e].until > Date.now()) throw err("Too many attempts. Try again in a minute.", 429);
+    const u = rd(K.users, {})[e], h = await hashPw(String(password || ""), u ? u.salt : null);
+    if (!u || h.hash !== u.hash) {
+      const x = f[e] && f[e].until > Date.now() ? f[e] : { n: 0 }; x.n++; x.until = Date.now() + 60000; f[e] = x; wr(K.fails, f);
+      throw err("Incorrect email or password.", 401);
+    }
+    delete f[e]; wr(K.fails, f); startSession(e);
+    return { user: pub(u), state: rd(K.prog, {})[e] || null };
+  }
+  function me() {
+    const s = rd(K.sess, null), u = s && s.exp > Date.now() ? rd(K.users, {})[s.email] : null;
+    if (!u) throw err("Not signed in.", 401);
+    return { user: pub(u), state: rd(K.prog, {})[u.email] || null };
+  }
+  function logout() { try { localStorage.removeItem(K.sess) } catch (e) { } }
+  function putState(st) {
+    const u = me().user, p = rd(K.prog, {}); p[u.email] = st; wr(K.prog, p);
+  }
+  function board() {
+    const u = me().user, users = rd(K.users, {}), p = rd(K.prog, {});
+    const rows = Object.keys(p).filter(k => users[k]).map(k => ({
+      name: users[k].name, me: k === u.email,
+      lessons: Object.values(p[k].done || {}).reduce((a, x) => a + x.length, 0), quizzes: Object.values(p[k].quiz || {}).filter(Boolean).length
+    }));
+    rows.sort((a, b) => b.lessons - a.lessons || b.quizzes - a.quizzes);
+    return { rows };
+  }
+
+  /* ---------- App state & helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const COLORS = { "web-101": "#1d4e6b", "js-201": "#5a3d7a", "ds-105": "#2e6b52", "ux-110": "#9b5a1f" };
+  const TITLES = { all: ["Courses", "Browse the catalog and enroll in what you want to learn."], mine: ["My learning", "The courses you’re enrolled in and how far you’ve come."], board: ["Leaderboard", "See how your progress compares with other learners on this device."] };
+  const fresh = () => ({ name: "", theme: null, enrolled: ["web-101"], done: {}, quiz: {} });
+  let S = fresh(), view = "all", cat = "All", search = "", curQ = null, pick = null, graded = false, curL = null, saveT = null;
+  const openSet = new Set();
+  const prog = c => Math.round(((S.done[c.id] || []).length / c.lessons.length) * 100);
+  const totalLessons = () => COURSES.reduce((a, c) => a + c.lessons.length, 0);
+  function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; $("toasts").appendChild(t); setTimeout(() => t.remove(), 2800) }
+  function applyTheme() { if (S.theme) document.documentElement.setAttribute("data-theme", S.theme); else document.documentElement.removeAttribute("data-theme") }
+
+  /* ---------- Sign in / sign up ---------- */
+  function gate(html) { $("gate").hidden = false; $("shell").hidden = true; $("gateBox").innerHTML = html }
+  function authForm(mode) {
+    const su = mode === "signup";
+    gate(`<h1>${su ? "Create your account" : "Log in to EduPulse"}</h1>
+  <p class="mu">${su ? "It takes less than a minute." : "Welcome back. Pick up where you left off."}</p>
+  <form id="af" novalidate>
+    ${su ? '<div class="fld"><label for="fn">Full name</label><input type="text" id="fn" maxlength="40" autocomplete="name"></div>' : ""}
+    <div class="fld"><label for="fe">Email address</label><input type="text" id="fe" inputmode="email" autocomplete="email"></div>
+    <div class="fld"><label for="fp">Password</label><div class="pw"><input type="password" id="fp" autocomplete="${su ? "new-password" : "current-password"}"><button type="button" id="tp" aria-label="Show password">Show</button></div>${su ? '<p class="mu" style="margin-top:6px">Use at least 8 characters.</p>' : ""}</div>
+    <p class="ferr" id="ferr" role="alert"></p>
+    <button class="btn pri" id="fs">${su ? "Create account" : "Log in"}</button>
+  </form>
+  <p class="swap mu">${su ? "Already have an account?" : "New to EduPulse?"} <a href="#" id="sw">${su ? "Log in" : "Create an account"}</a></p>
+  <p class="local mu">Accounts and progress are stored in this browser on this device only.</p>`);
+    $("sw").onclick = e => { e.preventDefault(); authForm(su ? "login" : "signup") };
+    $("tp").onclick = () => { const f = $("fp"), show = f.type === "password"; f.type = show ? "text" : "password"; $("tp").textContent = show ? "Hide" : "Show"; $("tp").setAttribute("aria-label", show ? "Hide password" : "Show password") };
+    $("af").onsubmit = async e => {
+      e.preventDefault(); const out = $("ferr"), btn = $("fs"); out.textContent = ""; btn.disabled = true; btn.textContent = su ? "Creating account…" : "Logging in…";
+      try {
+        const body = { email: $("fe").value, password: $("fp").value }; if (su) body.name = $("fn").value;
+        done(await (su ? signup(body) : login(body)));
+      } catch (x) { out.textContent = x.message; btn.disabled = false; btn.textContent = su ? "Create account" : "Log in" }
+    };
+    setTimeout(() => $(su ? "fn" : "fe").focus(), 0);
+  }
+  function done(d) { S = Object.assign(fresh(), d.state || {}); S.name = d.user.name; S.role = d.user.role; enter() }
+  function boot() { try { done(me()) } catch (e) { authForm("login") } }
+  function enter() {
+    $("gate").hidden = true; $("shell").hidden = false;
+    $("uname").textContent = S.name; $("av").textContent = S.name.slice(0, 1).toUpperCase();
+    $("urole").textContent = (S.role === "instructor" ? "Instructor" : "Student") + " account";
+    applyTheme(); setView("all");
+  }
+  function save(now) {
+    clearTimeout(saveT);
+    const run = () => {
+      try { putState({ theme: S.theme, enrolled: S.enrolled, done: S.done, quiz: S.quiz }) }
+      catch (e) { if (e.status === 401) { toast("Your session expired. Please log in again."); authForm("login") } else toast("Couldn’t save your progress.") }
+    };
+    if (now) run(); else saveT = setTimeout(run, 300);
+  }
+
+  /* ---------- Rendering ---------- */
+  const ring = p => { const r = 26, c = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 64 64" role="img" aria-label="${p}% complete"><circle class="rt" cx="32" cy="32" r="${r}"/><circle class="rf" cx="32" cy="32" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p / 100)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${p}%</text></svg>` };
+  function setView(v) {
+    view = v;
+    $("nav").querySelectorAll("button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current") });
+    $("title").textContent = TITLES[v][0]; $("sub").textContent = TITLES[v][1];
+    $("catalog").hidden = v === "board"; $("board").hidden = v !== "board";
+    if (v === "board") renderBoard(); else renderAll();
+    window.scrollTo(0, 0);
+  }
+  function renderAll() { renderResume(); renderStats(); renderChips(); renderCourses() }
+  function renderResume() {
+    const en = COURSES.filter(c => S.enrolled.includes(c.id)), open = en.filter(c => prog(c) < 100).sort((a, b) => prog(b) - prog(a))[0];
+    if (!open) { $("resume").innerHTML = `<div><h2>${en.length ? "You’ve finished every course you’re enrolled in" : "Start your first course"}</h2><p class="mu">${en.length ? "Enroll in another course below to keep learning." : "Enroll in a course below and your next lesson will appear here."}</p></div>`; return }
+    const d = S.done[open.id] || [], i = open.lessons.findIndex(l => !d.includes(l[0]));
+    $("resume").innerHTML = `<div><h2>${esc(open.title)}</h2><p class="mu">Next lesson: ${esc(open.lessons[i][0])}</p><button class="btn pri" data-resume="${open.id}:${i}">Resume lesson</button></div>${ring(prog(open))}`;
+  }
+  function renderStats() {
+    const dl = Object.values(S.done).reduce((a, x) => a + x.length, 0), avg = Math.round(COURSES.reduce((a, c) => a + prog(c), 0) / COURSES.length), qp = Object.values(S.quiz).filter(Boolean).length;
+    $("stats").innerHTML = [["Enrolled", S.enrolled.length + " of " + COURSES.length], ["Lessons completed", dl + " of " + totalLessons()], ["Average progress", avg + "%"], ["Quizzes passed", qp + " of " + COURSES.length]].map(([a, b]) => `<div><strong>${b}</strong><span class="mu">${a}</span></div>`).join("");
+  }
+  function renderChips() {
+    $("chips").innerHTML = ["All", ...new Set(COURSES.map(c => c.cat))].map(c => `<button class="chip" aria-pressed="${c === cat}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  }
+  function renderCourses() {
+    const q = search.trim().toLowerCase();
+    const list = COURSES.filter(c => (view === "all" || S.enrolled.includes(c.id)) && (cat === "All" || c.cat === cat) && (!q || (c.title + c.by + c.cat).toLowerCase().includes(q)));
+    if (!list.length) {
+      const filtered = q || cat !== "All";
+      $("grid").innerHTML = `<div class="empty"><h3>${filtered ? "No courses match your filters" : "You haven’t enrolled in any courses yet"}</h3><p class="mu">${filtered ? "Try a different search or category." : "Browse the catalog and enroll to start learning."}</p><button class="btn pri" ${filtered ? "data-clear" : 'data-go="all"'}>${filtered ? "Clear filters" : "Browse courses"}</button></div>`; return;
+    }
+    $("grid").innerHTML = list.map(c => {
+      const en = S.enrolled.includes(c.id), d = S.done[c.id] || [], p = prog(c);
+      const ls = en ? `<details data-d="${c.id}" ${openSet.has(c.id) ? "open" : ""}><summary>Lessons <span class="mu">${d.length} of ${c.lessons.length} complete</span></summary><ul>${c.lessons.map((l, i) => `<li><label><input type="checkbox" data-c="${c.id}" data-i="${i}" ${d.includes(l[0]) ? "checked" : ""}><span>${esc(l[0])}</span></label><button data-read="${c.id}:${i}">Read</button></li>`).join("")}</ul></details>` : `<p class="mu">Enroll to unlock ${c.lessons.length} lessons, study notes and a quiz.</p>`;
+      return `<article class="card" style="--c:${COLORS[c.id]}"><div class="band"><span>${esc(c.cat)}</span><span>${c.level}</span></div><div class="cbody"><div><h3>${esc(c.title)}</h3><div class="by mu"><span>${esc(c.by)}</span><span>${c.dur}</span>${S.quiz[c.id] ? '<span style="color:var(--ok);font-weight:600">Quiz passed</span>' : ""}</div></div><div><div class="pl"><span>Progress</span><span>${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>${ls}<div class="acts">${en ? `<button class="btn pri" data-quiz="${c.id}">Take quiz</button><button class="btn" data-un="${c.id}">Unenroll</button>` : `<button class="btn pri" data-en="${c.id}">Enroll</button>`}</div></div></article>`;
+    }).join("");
+  }
+  function renderBoard() {
+    let rows = []; try { rows = board().rows } catch (e) { }
+    const tl = totalLessons();
+    $("boardList").innerHTML = rows.length ? `<table><thead><tr><th>Rank</th><th>Learner</th><th>Lessons</th><th>Quizzes</th><th>Progress</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td class="who"><span class="av">${esc(r.name.slice(0, 1).toUpperCase())}</span>${esc(r.name)}${r.me ? ' <span class="you">You</span>' : ""}</td><td>${r.lessons}</td><td>${r.quizzes}</td><td><div class="bar"><i style="width:${Math.round(r.lessons / tl * 100)}%"></i></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty" style="border:none"><h3>No activity yet</h3><p class="mu">Complete a lesson and you’ll appear here.</p></div>';
+  }
+
+  /* ---------- Dialogs ---------- */
+  function openLesson(id, i) { const c = COURSES.find(x => x.id === id); curL = { c: id, t: c.lessons[i][0] }; $("lCourse").textContent = c.title; $("lTitle").textContent = c.lessons[i][0]; $("lNotes").textContent = c.lessons[i][1]; $("lessonM").showModal() }
+  function openQuiz(id) {
+    curQ = COURSES.find(c => c.id === id); pick = null; graded = false;
+    $("qTitle").textContent = curQ.title + ": quiz"; $("qRes").textContent = ""; $("qRes").style.color = ""; $("qSubmit").textContent = "Check answer";
+    $("qBody").innerHTML = `<p style="font-weight:600;margin-bottom:8px">${esc(curQ.quiz[0])}</p>` + curQ.quiz[1].map((o, i) => `<button class="qo" aria-pressed="false" data-i="${i}">${esc(o)}</button>`).join("");
+    $("quizM").showModal();
+  }
+  $("lDone").onclick = () => { if (!curL) return; const a = S.done[curL.c] = S.done[curL.c] || []; if (!a.includes(curL.t)) { a.push(curL.t); toast("Lesson marked as complete") } save(); renderAll(); $("lessonM").close() };
+  $("qBody").addEventListener("click", e => { const b = e.target.closest(".qo"); if (!b || graded) return; document.querySelectorAll(".qo").forEach(x => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); pick = +b.dataset.i });
+  $("qSubmit").onclick = () => {
+    if (graded) { openQuiz(curQ.id); return }
+    if (pick === null) { $("qRes").textContent = "Select an answer first."; return }
+    const ans = curQ.quiz[2], ok = pick === ans; graded = true;
+    document.querySelectorAll(".qo").forEach((el, i) => { if (i === ans) el.classList.add("ok"); else if (i === pick) el.classList.add("no") });
+    if (ok) { S.quiz[curQ.id] = true; save(); renderStats(); renderCourses() }
+    $("qRes").style.color = ok ? "var(--ok)" : "var(--dg)";
+    $("qRes").textContent = ok ? "Correct. Quiz passed." : "Not quite. The correct answer is “" + curQ.quiz[1][ans] + "”.";
+    $("qSubmit").textContent = ok ? "Review again" : "Try again";
+  };
+  document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.hasAttribute("data-close")) d.close() }));
+
+  /* ---------- Events ---------- */
+  $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setView(b.dataset.v) });
+  $("chips").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (b) { cat = b.dataset.cat; renderChips(); renderCourses() } });
+  $("q").addEventListener("input", e => { search = e.target.value; renderCourses() });
+  $("resume").addEventListener("click", e => { const b = e.target.closest("[data-resume]"); if (b) { const [id, i] = b.dataset.resume.split(":"); openLesson(id, +i) } });
+  $("grid").addEventListener("toggle", e => { const d = e.target.dataset && e.target.dataset.d; if (d) e.target.open ? openSet.add(d) : openSet.delete(d) }, true);
+  $("grid").addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
+    if (d.en) { if (!S.enrolled.includes(d.en)) S.enrolled.push(d.en); openSet.add(d.en); save(); renderAll(); toast("Enrolled") }
+    else if (d.un) { if (confirm("Unenroll from this course? Your progress is kept.")) S.enrolled = S.enrolled.filter(x => x !== d.un); save(); renderAll() }
+    else if (d.read) { const [id, i] = d.read.split(":"); openLesson(id, +i) }
+    else if (d.quiz) openQuiz(d.quiz);
+    else if (d.go) setView(d.go);
+    else if ("clear" in d) { cat = "All"; search = ""; $("q").value = ""; renderChips(); renderCourses() }
+  });
+  $("grid").addEventListener("change", e => {
+    const b = e.target; if (b.type !== "checkbox") return;
+    const c = COURSES.find(x => x.id === b.dataset.c), t = c.lessons[+b.dataset.i][0], a = S.done[c.id] = S.done[c.id] || [];
+    if (b.checked) { if (!a.includes(t)) a.push(t) } else S.done[c.id] = a.filter(x => x !== t);
+    save(); renderResume(); renderStats(); renderCourses();
+  });
+
+  /* user menu */
+  const menuClose = () => { $("menu").hidden = true; $("userBtn").setAttribute("aria-expanded", "false") };
+  $("userBtn").onclick = e => { e.stopPropagation(); const o = $("menu").hidden; $("menu").hidden = !o; $("userBtn").setAttribute("aria-expanded", String(o)) };
+  document.addEventListener("click", e => { if (!e.target.closest(".menu-wrap")) menuClose() });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") menuClose() });
+  $("themeBtn").onclick = () => { const dark = (document.documentElement.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light")) === "dark"; S.theme = dark ? "light" : "dark"; applyTheme(); save(); menuClose() };
+  $("resetBtn").onclick = () => { menuClose(); if (confirm("Reset all your progress? This can’t be undone.")) { const n = S.name, t = S.theme, r = S.role; S = fresh(); S.name = n; S.theme = t; S.role = r; save(true); renderAll(); toast("Progress reset") } };
+  $("logoutBtn").onclick = () => { menuClose(); logout(); S = fresh(); authForm("login") };
+
+  boot();
+
+
+
+</script>
